@@ -1,0 +1,65 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ================================
+# 1) Dosyaları yükle
+# ================================
+fridge = pd.read_excel("/mnt/data/buzdolabı TAMAMLANDI.xlsx")
+room   = pd.read_excel("/mnt/data/oda sıcaklığı TAMAMLANDI.xlsx")
+balcony= pd.read_excel("/mnt/data/balkonv2 TAMAMLANDI.xlsx")
+
+# ================================
+# Yardımcı fonksiyon — drift hesapla
+# ================================
+def compute_drift(df):
+    t = pd.to_datetime(df['Time'].astype(str), format='%H:%M:%S')
+    tsec = (t - t.iloc[0]).dt.total_seconds()
+    y = df['Temperature_C']
+    slope, intercept = np.polyfit(tsec, y, 1)
+    return tsec, y, slope, intercept
+
+
+# Hesaplamalar
+t_f, y_f, s_f, b_f = compute_drift(fridge)
+t_r, y_r, s_r, b_r = compute_drift(room)
+t_b, y_b, s_b, b_b = compute_drift(balcony)
+
+print("\n=== DRIFT RESULTS ===")
+print(f"Fridge     : {s_f:.8e} °C/s")
+print(f"Room       : {s_r:.8e} °C/s")
+print(f"Balcony    : {s_b:.8e} °C/s\n")
+
+# ================================
+# 2) Üç grafiği yan yana çiz
+# ================================
+plt.figure(figsize=(18,5))
+
+# ---- Fridge
+plt.subplot(1,3,1)
+plt.scatter(t_f, y_f, s=5, color="#1e90ff", alpha=0.7)
+plt.plot(t_f, s_f*t_f+b_f, color="red")
+plt.title("Fridge")
+plt.xlabel("Time (s)")
+plt.ylabel("Temperature (°C)")
+plt.grid(True, alpha=0.3)
+
+# ---- Room
+plt.subplot(1,3,2)
+plt.scatter(t_r, y_r, s=5, color="#ffbb00", alpha=0.7)
+plt.plot(t_r, s_r*t_r+b_r, color="red")
+plt.title("Room")
+plt.xlabel("Time (s)")
+plt.grid(True, alpha=0.3)
+
+# ---- Balcony
+plt.subplot(1,3,3)
+plt.scatter(t_b, y_b, s=5, color="#ff8800", alpha=0.7)
+plt.plot(t_b, s_b*t_b+b_b, color="red")
+plt.title("Balcony")
+plt.xlabel("Time (s)")
+plt.grid(True, alpha=0.3)
+
+plt.suptitle("AHT25 Temperature Drift — Three Environments", fontsize=14)
+plt.tight_layout()
+plt.show()
